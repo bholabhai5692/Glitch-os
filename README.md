@@ -69,13 +69,16 @@ app to scan protected internal storage directly. PhotoRec cannot always
 distinguish deleted file signatures from files still present in the selected
 image; the scan is read-only and does not change the source.
 
-## Media downloader integration
+## Media downloader
 
-The **Media downloader** hub can send an HTTP(S) link to the separately
-installed [YTDLnis](https://github.com/deniscerri/ytdlnis) app or open it to
-access its full feature set. YTDLnis is GPL-3.0 licensed and is not bundled or
-derived into Glitch OS; use its official release page and follow applicable
-media rights.
+The **Media downloader** uses yt-dlp through the GPL-3.0
+[youtubedl-android](https://github.com/yausername/youtubedl-android) library to
+inspect supported HTTP(S) links and play a preview before downloading them
+directly to `Downloads/Glitch OS`. Video mode prefers a single MP4 stream,
+while audio mode saves the best available audio stream. The separately
+installed [YTDLnis](https://github.com/deniscerri/ytdlnis) app remains available
+for playlists, queues, subtitles, cookies, and other advanced options. Only
+download media you have permission to save.
 
 ## GPS Camera and Voice Recorder
 

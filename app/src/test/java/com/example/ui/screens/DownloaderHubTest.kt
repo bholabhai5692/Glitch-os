@@ -23,4 +23,11 @@ class DownloaderHubTest {
         assertNull(normalizeWebUrl("https://"))
         assertNull(normalizeWebUrl("https://bad host"))
     }
+
+    @Test
+    fun formatsPreviewDurationsWithHoursAndUnknownValues() {
+        assertEquals("1:05", formatPreviewDuration(65))
+        assertEquals("1:01:05", formatPreviewDuration(3665))
+        assertEquals("Duration unavailable", formatPreviewDuration(0))
+    }
 }
