@@ -69,14 +69,25 @@ app to scan protected internal storage directly. PhotoRec cannot always
 distinguish deleted file signatures from files still present in the selected
 image; the scan is read-only and does not change the source.
 
+## Media downloader integration
+
+The **Media downloader** hub can send an HTTP(S) link to the separately
+installed [YTDLnis](https://github.com/deniscerri/ytdlnis) app or open it to
+access its full feature set. YTDLnis is GPL-3.0 licensed and is not bundled or
+derived into Glitch OS; use its official release page and follow applicable
+media rights.
+
 ## GPS Camera and Voice Recorder
 
-**GPS Camera** requests camera and location permission only when opened. Photos
-are saved in the app-private `Pictures/GlitchGPSCamera` folder, and the device's
-real location is written to EXIF when a GPS fix is available. Captions are saved
-as photo metadata; captured coordinates are not manually altered. Mock location
-fixes are rejected, and photos can still be taken without GPS metadata. The
-in-app gallery lists photos and their recorded coordinates.
+**GPS Camera** requests camera and location permission only when opened. Its
+photo/video overlay can show individually selected latitude, longitude, complete
+address (when Android's geocoder can resolve one), date, time, altitude, GPS
+accuracy, and an optional note. Selected details are burned into photos and
+videos; photos also retain the device's real GPS coordinates in EXIF. Mock
+location fixes are rejected, and no sample coordinates are used. Video audio
+permission is requested only when recording; videos can be recorded silently if
+it is declined. Photos and videos are saved in the app-private
+`Pictures/GlitchGPSCamera` folder and can be reviewed in the in-app gallery.
 
 **Voice Recorder** is a user-started microphone recorder, not a phone-call
 recorder. It shows an on-screen recording state, reminds users to obtain

@@ -1,6 +1,7 @@
 package com.example.ui.keyboard
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -14,6 +15,7 @@ import androidx.core.content.ContextCompat
  * Transparent helper activity to request RECORD_AUDIO permission and/or
  * invoke speech recognition on behalf of the InputMethodService.
  */
+@SuppressLint("InvalidFragmentVersionForActivityResult")
 class VoiceInputHelperActivity : ComponentActivity() {
 
     companion object {

@@ -24,8 +24,8 @@ android {
     applicationId = "com.aistudio.glitchv3.trdxk"
     minSdk = 24
     targetSdk = 36
-    versionCode = 7
-    versionName = "1.6"
+    versionCode = 8
+    versionName = "1.7"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -90,6 +90,7 @@ dependencies {
   implementation(libs.androidx.camera.lifecycle)
   implementation(libs.androidx.camera.view)
   implementation(libs.androidx.camera.core)
+  implementation(libs.androidx.camera.video)
   implementation(libs.androidx.exifinterface)
   implementation(libs.play.services.location)
   implementation(libs.androidx.lifecycle.runtime.compose)
@@ -103,6 +104,8 @@ dependencies {
   implementation(libs.androidx.room.runtime)
   implementation(libs.androidx.media3.exoplayer)
   implementation(libs.androidx.media3.ui)
+  implementation(libs.androidx.media3.transformer)
+  implementation(libs.androidx.media3.effect)
   implementation(libs.coil.compose)
   implementation(libs.converter.moshi)
   implementation(libs.kotlinx.coroutines.android)

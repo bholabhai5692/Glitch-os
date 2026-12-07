@@ -28,4 +28,5 @@ sealed class NavRoute(val route: String) {
     object GlitchTube : NavRoute("glitch_tube")
     object GpsCamera : NavRoute("gps_camera")
     object VoiceRecorder : NavRoute("voice_recorder")
+    object Downloader : NavRoute("downloader")
 }

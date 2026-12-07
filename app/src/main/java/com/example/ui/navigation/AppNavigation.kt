@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.Article
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.AdUnits
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Mic
@@ -54,7 +55,8 @@ fun AppNavigation(viewModel: MainViewModel) {
                     onNavigateToAdProtection = { navController.navigate(NavRoute.AdProtection.route) },
                     onNavigateToGlitchTube = { navController.navigate(NavRoute.GlitchTube.route) },
                     onNavigateToGpsCamera = { navController.navigate(NavRoute.GpsCamera.route) },
-                    onNavigateToVoiceRecorder = { navController.navigate(NavRoute.VoiceRecorder.route) }
+                    onNavigateToVoiceRecorder = { navController.navigate(NavRoute.VoiceRecorder.route) },
+                    onNavigateToDownloader = { navController.navigate(NavRoute.Downloader.route) }
                 )
             }
             composable(NavRoute.Create.route) {
@@ -161,6 +163,9 @@ fun AppNavigation(viewModel: MainViewModel) {
             composable(NavRoute.VoiceRecorder.route) {
                 VoiceRecorderScreen(onNavigateBack = { navController.popBackStack() })
             }
+            composable(NavRoute.Downloader.route) {
+                DownloaderHubScreen(onNavigateBack = { navController.popBackStack() })
+            }
             composable(NavRoute.CreatorAssistant.route) {
                 ChatbotScreen(
                     viewModel = viewModel,
@@ -186,6 +191,7 @@ fun AppNavigation(viewModel: MainViewModel) {
                     AppToolDestination("Glitch Tube", Icons.Default.VideoLibrary, NavRoute.GlitchTube.route),
                     AppToolDestination("GPS Camera", Icons.Default.CameraAlt, NavRoute.GpsCamera.route),
                     AppToolDestination("Voice Recorder", Icons.Default.Mic, NavRoute.VoiceRecorder.route),
+                    AppToolDestination("Media downloader", Icons.Default.Download, NavRoute.Downloader.route),
                     AppToolDestination("Creator assistant", Icons.Default.AutoAwesome, NavRoute.CreatorAssistant.route),
                     AppToolDestination("Settings", Icons.Default.Settings, NavRoute.Settings.route),
                     AppToolDestination("Logs", Icons.Default.Article, NavRoute.Logs.route)

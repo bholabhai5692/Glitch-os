@@ -9,7 +9,7 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission
         android:name="android.permission.ACCESS_MOCK_LOCATION"
-        tools:ignore="ProtectedPermissions" />
+        tools:ignore="ProtectedPermissions,MockLocation" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
@@ -27,6 +27,7 @@
         android:required="false" />
 
     <queries>
+        <package android:name="com.deniscerri.ytdl" />
         <intent>
             <action android:name="android.intent.action.SEND" />
             <data android:mimeType="video/*" />

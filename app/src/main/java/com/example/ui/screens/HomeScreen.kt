@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Create
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Mic
@@ -80,7 +81,8 @@ fun HomeScreen(
     onNavigateToAdProtection: () -> Unit,
     onNavigateToGlitchTube: () -> Unit,
     onNavigateToGpsCamera: () -> Unit,
-    onNavigateToVoiceRecorder: () -> Unit
+    onNavigateToVoiceRecorder: () -> Unit,
+    onNavigateToDownloader: () -> Unit
 ) {
     val dashboard by viewModel.dashboardState.collectAsState()
 
@@ -215,6 +217,7 @@ fun HomeScreen(
             item { SectionLabel("YOUR WORKSPACE", "Create, review, and manage projects") }
             item { HomeAction("Video library", "Your saved projects", Icons.Default.VideoLibrary, onNavigateToLibrary) }
             item { HomeAction("Glitch Tube", "Play and manage your videos and music", Icons.Default.VideoLibrary, onNavigateToGlitchTube, CyberCyan) }
+            item { HomeAction("Media downloader", "Open YTDLnis downloads, playlists, queue, and tools", Icons.Default.Download, onNavigateToDownloader, CyberCyan) }
             item { HomeAction("Creator assistant", "Draft ideas and scripts", Icons.Default.AutoAwesome, onNavigateToCreatorAssistant) }
 
             item { SectionLabel("PRIVACY & UTILITIES", "Tools you control") }
