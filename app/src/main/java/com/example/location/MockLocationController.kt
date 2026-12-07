@@ -17,6 +17,18 @@ class MockLocationController(context: Context) {
     private var providerInstalled = false
     var isRunning: Boolean = false
         private set
+    var lastCoordinates: LocationCoordinates? = null
+        private set
+
+    companion object {
+        @Volatile
+        private var instance: MockLocationController? = null
+
+        fun getInstance(context: Context): MockLocationController =
+            instance ?: synchronized(this) {
+                instance ?: MockLocationController(context.applicationContext).also { instance = it }
+            }
+    }
 
     fun isSelectedAsMockApp(): Boolean {
         return try {
@@ -32,7 +44,7 @@ class MockLocationController(context: Context) {
         }
     }
 
-    fun start(coordinates: LocationCoordinates) {
+    fun start(coordinates: LocationCoordinates, speedMetersPerSecond: Float = 0f) {
         if (!providerInstalled) {
             locationManager.addTestProvider(
                 LocationManager.GPS_PROVIDER,
@@ -50,11 +62,11 @@ class MockLocationController(context: Context) {
         }
 
         locationManager.setTestProviderEnabled(LocationManager.GPS_PROVIDER, true)
-        update(coordinates)
+        update(coordinates, speedMetersPerSecond)
         isRunning = true
     }
 
-    fun update(coordinates: LocationCoordinates) {
+    fun update(coordinates: LocationCoordinates, speedMetersPerSecond: Float = 0f) {
         if (!providerInstalled) {
             throw IllegalStateException("Start the mock location provider before updating it.")
         }
@@ -63,10 +75,12 @@ class MockLocationController(context: Context) {
             latitude = coordinates.latitude
             longitude = coordinates.longitude
             accuracy = 5f
+            speed = speedMetersPerSecond
             time = System.currentTimeMillis()
             elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
         }
         locationManager.setTestProviderLocation(LocationManager.GPS_PROVIDER, location)
+        lastCoordinates = coordinates
     }
 
     fun stop() {
@@ -76,5 +90,6 @@ class MockLocationController(context: Context) {
         locationManager.removeTestProvider(LocationManager.GPS_PROVIDER)
         providerInstalled = false
         isRunning = false
+        lastCoordinates = null
     }
 }

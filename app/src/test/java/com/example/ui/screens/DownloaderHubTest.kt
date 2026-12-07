@@ -1,8 +1,11 @@
 package com.example.ui.screens
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.example.data.network.OpenMusicCatalog
 
 class DownloaderHubTest {
     @Test
@@ -25,9 +28,9 @@ class DownloaderHubTest {
     }
 
     @Test
-    fun formatsPreviewDurationsWithHoursAndUnknownValues() {
-        assertEquals("1:05", formatPreviewDuration(65))
-        assertEquals("1:01:05", formatPreviewDuration(3665))
-        assertEquals("Duration unavailable", formatPreviewDuration(0))
+    fun onlyAllowsTheCatalogCreativeCommonsAttributionLicense() {
+        assertTrue(OpenMusicCatalog.isAllowedLicense(OpenMusicCatalog.CC_BY_LICENSE))
+        assertFalse(OpenMusicCatalog.isAllowedLicense("http://creativecommons.org/publicdomain/zero/1.0/"))
+        assertFalse(OpenMusicCatalog.isAllowedLicense(""))
     }
 }

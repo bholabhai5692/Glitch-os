@@ -23,10 +23,14 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -82,7 +86,13 @@ fun HomeScreen(
     onNavigateToGlitchTube: () -> Unit,
     onNavigateToGpsCamera: () -> Unit,
     onNavigateToVoiceRecorder: () -> Unit,
-    onNavigateToDownloader: () -> Unit
+    onNavigateToDownloader: () -> Unit,
+    onNavigateToImageStudio: () -> Unit,
+    onNavigateToPdfStudio: () -> Unit,
+    onNavigateToQrLinkTools: () -> Unit,
+    onNavigateToPrivacyDashboard: () -> Unit,
+    onNavigateToToolkit: () -> Unit,
+    onNavigateToSecureCapture: () -> Unit
 ) {
     val dashboard by viewModel.dashboardState.collectAsState()
 
@@ -217,15 +227,21 @@ fun HomeScreen(
             item { SectionLabel("YOUR WORKSPACE", "Create, review, and manage projects") }
             item { HomeAction("Video library", "Your saved projects", Icons.Default.VideoLibrary, onNavigateToLibrary) }
             item { HomeAction("Glitch Tube", "Play and manage your videos and music", Icons.Default.VideoLibrary, onNavigateToGlitchTube, CyberCyan) }
-            item { HomeAction("Media downloader", "Open YTDLnis downloads, playlists, queue, and tools", Icons.Default.Download, onNavigateToDownloader, CyberCyan) }
+            item { HomeAction("Music Tube", "Discover, stream, and download open-license songs", Icons.Default.LibraryMusic, onNavigateToDownloader, CyberCyan) }
+            item { HomeAction("Utility toolkit", "Trim media, create captions, clean photo metadata, analyze storage and network", Icons.Default.AutoAwesome, onNavigateToToolkit, CyberCyan) }
             item { HomeAction("Creator assistant", "Draft ideas and scripts", Icons.Default.AutoAwesome, onNavigateToCreatorAssistant) }
+            item { HomeAction("Creator & Image Studio", "Thumbnails, resize, convert, watermark", Icons.Default.Image, onNavigateToImageStudio, CyberCyan) }
+            item { HomeAction("PDF & Document Studio", "Images to PDF, merge and order documents", Icons.Default.PictureAsPdf, onNavigateToPdfStudio) }
+            item { HomeAction("QR & Link Tools", "Create QR codes and review scanned links", Icons.Default.QrCodeScanner, onNavigateToQrLinkTools) }
 
             item { SectionLabel("PRIVACY & UTILITIES", "Tools you control") }
+            item { HomeAction("Privacy & Permissions", "Review app access and Android settings", Icons.Default.Security, onNavigateToPrivacyDashboard, CyberCyan) }
             item { HomeAction("Ad protection", "DNS filtering, app controls, permissions & stats", Icons.Default.Shield, onNavigateToAdProtection, CyberCyan) }
             item { HomeAction("VPN profiles", "Review live profiles and limitations", Icons.Default.Settings, onNavigateToVpnShield) }
             item { HomeAction("Keyboard tools", "Customize your keyboard", Icons.Default.Keyboard, onNavigateToKeyboardPlayground) }
             item { HomeAction("Location", "View device location", Icons.Default.Place, onNavigateToLocation) }
             item { HomeAction("GPS Camera", "Capture photos with real GPS metadata", Icons.Default.CameraAlt, onNavigateToGpsCamera, CyberCyan) }
+            item { HomeAction("Secure Capture & Vault", "PIN-protected encrypted photo and video capture", Icons.Default.Security, onNavigateToSecureCapture, CyberCyan) }
             item { HomeAction("Voice Recorder", "Record and play your own microphone recordings", Icons.Default.Mic, onNavigateToVoiceRecorder) }
             item { HomeAction("Recover files", "Scan a disk image you select", Icons.Default.Restore, onNavigateToRecovery) }
         }

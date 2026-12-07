@@ -1,5 +1,8 @@
 package com.example.ui.navigation
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
@@ -14,13 +17,19 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.VideoSettings
 import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -33,14 +42,22 @@ import androidx.navigation.navArgument
 import com.example.ui.components.AppToolDestination
 import com.example.ui.components.FloatingToolLauncher
 import com.example.ui.screens.*
+import com.example.ui.screens.EXTRA_OPEN_SECURE_CAPTURE
 import com.example.ui.viewmodels.MainViewModel
 
 @Composable
 fun AppNavigation(viewModel: MainViewModel) {
     val navController = rememberNavController()
+    val context = LocalContext.current
+    val startDestination = remember(context) {
+        val openSecureCapture =
+            context.findActivity()?.intent?.getBooleanExtra(EXTRA_OPEN_SECURE_CAPTURE, false) == true
+        if (openSecureCapture) NavRoute.SecureCapture.route else NavRoute.Home.route
+    }
+
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
     Box(modifier = Modifier.fillMaxSize()) {
-        NavHost(navController = navController, startDestination = NavRoute.Home.route) {
+        NavHost(navController = navController, startDestination = startDestination) {
             composable(NavRoute.Home.route) {
                 HomeScreen(
                     viewModel = viewModel,
@@ -56,7 +73,13 @@ fun AppNavigation(viewModel: MainViewModel) {
                     onNavigateToGlitchTube = { navController.navigate(NavRoute.GlitchTube.route) },
                     onNavigateToGpsCamera = { navController.navigate(NavRoute.GpsCamera.route) },
                     onNavigateToVoiceRecorder = { navController.navigate(NavRoute.VoiceRecorder.route) },
-                    onNavigateToDownloader = { navController.navigate(NavRoute.Downloader.route) }
+                    onNavigateToDownloader = { navController.navigate(NavRoute.Downloader.route) },
+                    onNavigateToImageStudio = { navController.navigate(NavRoute.ImageStudio.route) },
+                    onNavigateToPdfStudio = { navController.navigate(NavRoute.PdfStudio.route) },
+                    onNavigateToQrLinkTools = { navController.navigate(NavRoute.QrLinkTools.route) },
+                    onNavigateToPrivacyDashboard = { navController.navigate(NavRoute.PrivacyDashboard.route) },
+                    onNavigateToToolkit = { navController.navigate(NavRoute.Toolkit.route) },
+                    onNavigateToSecureCapture = { navController.navigate(NavRoute.SecureCapture.route) }
                 )
             }
             composable(NavRoute.Create.route) {
@@ -166,6 +189,30 @@ fun AppNavigation(viewModel: MainViewModel) {
             composable(NavRoute.Downloader.route) {
                 DownloaderHubScreen(onNavigateBack = { navController.popBackStack() })
             }
+            composable(NavRoute.ImageStudio.route) {
+                ImageStudioScreen(onNavigateBack = { navController.popBackStack() })
+            }
+            composable(NavRoute.PdfStudio.route) {
+                PdfStudioScreen(onNavigateBack = { navController.popBackStack() })
+            }
+            composable(NavRoute.QrLinkTools.route) {
+                QrLinkToolsScreen(onNavigateBack = { navController.popBackStack() })
+            }
+            composable(NavRoute.PrivacyDashboard.route) {
+                PrivacyDashboardScreen(onNavigateBack = { navController.popBackStack() })
+            }
+            composable(NavRoute.Toolkit.route) {
+                ToolkitScreen(onNavigateBack = { navController.popBackStack() })
+            }
+            composable(NavRoute.SecureCapture.route) {
+                SecureCaptureScreen(
+                    onNavigateBack = {
+                        if (!navController.popBackStack()) {
+                            navController.navigate(NavRoute.Home.route)
+                        }
+                    }
+                )
+            }
             composable(NavRoute.CreatorAssistant.route) {
                 ChatbotScreen(
                     viewModel = viewModel,
@@ -177,7 +224,7 @@ fun AppNavigation(viewModel: MainViewModel) {
             }
         }
 
-        if (currentRoute != NavRoute.Location.route) {
+        if (currentRoute != NavRoute.Location.route && currentRoute != NavRoute.SecureCapture.route) {
             FloatingToolLauncher(
                 destinations = listOf(
                     AppToolDestination("Home", Icons.Default.Home, NavRoute.Home.route),
@@ -191,7 +238,13 @@ fun AppNavigation(viewModel: MainViewModel) {
                     AppToolDestination("Glitch Tube", Icons.Default.VideoLibrary, NavRoute.GlitchTube.route),
                     AppToolDestination("GPS Camera", Icons.Default.CameraAlt, NavRoute.GpsCamera.route),
                     AppToolDestination("Voice Recorder", Icons.Default.Mic, NavRoute.VoiceRecorder.route),
-                    AppToolDestination("Media downloader", Icons.Default.Download, NavRoute.Downloader.route),
+                    AppToolDestination("Music Tube", Icons.Default.VideoLibrary, NavRoute.Downloader.route),
+                    AppToolDestination("Creator & Image Studio", Icons.Default.Image, NavRoute.ImageStudio.route),
+                    AppToolDestination("PDF & Document Studio", Icons.Default.PictureAsPdf, NavRoute.PdfStudio.route),
+                    AppToolDestination("QR & Link Tools", Icons.Default.QrCodeScanner, NavRoute.QrLinkTools.route),
+                    AppToolDestination("Privacy & Permissions", Icons.Default.Security, NavRoute.PrivacyDashboard.route),
+                    AppToolDestination("Utility toolkit", Icons.Default.VideoSettings, NavRoute.Toolkit.route),
+                    AppToolDestination("Secure Capture & Vault", Icons.Default.CameraAlt, NavRoute.SecureCapture.route),
                     AppToolDestination("Creator assistant", Icons.Default.AutoAwesome, NavRoute.CreatorAssistant.route),
                     AppToolDestination("Settings", Icons.Default.Settings, NavRoute.Settings.route),
                     AppToolDestination("Logs", Icons.Default.Article, NavRoute.Logs.route)
@@ -210,4 +263,13 @@ fun AppNavigation(viewModel: MainViewModel) {
             )
         }
     }
+}
+
+private fun Context.findActivity(): Activity? {
+    var current = this
+    while (current is ContextWrapper) {
+        if (current is Activity) return current
+        current = current.baseContext
+    }
+    return current as? Activity
 }

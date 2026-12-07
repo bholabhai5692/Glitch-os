@@ -46,7 +46,11 @@ separate composer action; video options are available from the settings icon.
 
 The **Location** tool opens a full-screen OpenStreetMap picker. Tap the map to
 choose a point, use the location button to center on the device's current fix,
-then select **Set location** to provide that point as an Android mock location.
+then choose **Drive to location**. The drive follows road geometry from the
+public OSRM routing service, so an internet connection is required and the
+start/end coordinates are sent to that service. Choose 20, 100, or 250 km/h.
+**Stop drive and hold location** freezes the mock location at the last point;
+it remains set until **Reset mock location** removes the Android test provider.
 If Developer options are not enabled, the setup button opens device information
 so you can enable them by tapping **Build number** seven times. Then select
 **Glitch OS** under **Developer options → Select mock location app**. Android
@@ -69,16 +73,42 @@ app to scan protected internal storage directly. PhotoRec cannot always
 distinguish deleted file signatures from files still present in the selected
 image; the scan is read-only and does not change the source.
 
-## Media downloader
+## Music Tube
 
-The **Media downloader** uses yt-dlp through the GPL-3.0
-[youtubedl-android](https://github.com/yausername/youtubedl-android) library to
-inspect supported HTTP(S) links and play a preview before downloading them
-directly to `Downloads/Glitch OS`. Video mode prefers a single MP4 stream,
-while audio mode saves the best available audio stream. The separately
-installed [YTDLnis](https://github.com/deniscerri/ytdlnis) app remains available
-for playlists, queues, subtitles, cookies, and other advanced options. Only
-download media you have permission to save.
+**Music Tube** recommends audio tracks from Internet Archive based on music
+language and genres chosen on first launch. Choices are saved on-device.
+Search by track or artist, play a stream, and keep scrolling for more. Its
+download action only accepts tracks whose catalog metadata identifies them as
+Creative Commons Attribution 4.0 (CC BY 4.0); downloaded tracks are added to
+the local Glitch Tube library. Give the listed artist credit when reusing or
+sharing a downloaded track. Search and playback require an internet connection.
+
+## Creator and utility tools
+
+**Creator & Image Studio** processes selected images locally in batches of up
+to 20. It can resize and re-encode JPEG, PNG, or WebP images, create 16:9,
+1:1, or 9:16 thumbnails, and add configurable text overlays. The output folder
+is chosen by the user; source images are left unchanged and re-encoding removes
+EXIF metadata.
+
+**PDF & Document Studio** creates PDFs from selected images or merges selected
+PDFs in the chosen order. Page size, orientation, margins, fit/crop, grayscale,
+and numbering are configurable. Merged PDF pages are rasterized, so selectable
+text and links are not retained; each output is limited to 200 pages.
+
+**QR & Link Tools** creates QR codes for text, web links, email, phone, and
+Wi-Fi details with configurable colors and error correction. It can scan a QR
+code from a user-selected image (not a live camera stream). Decoded links are
+never opened automatically; the user reviews and explicitly chooses whether
+to open them. Link labels are warnings only, not a guarantee of trust.
+
+The **Utility toolkit** adds video trimming/resizing, audio extraction, timed
+caption authoring and SRT export, common photo metadata review/removal, selected
+folder storage scans, and an on-demand network connectivity check. The
+**Privacy & Permissions** dashboard displays Android permission and special
+access state and provides shortcuts to Android's own controls. File tools use
+user-selected inputs and output locations; network diagnostics make an explicit
+connectivity probe when requested.
 
 ## GPS Camera and Voice Recorder
 
@@ -98,6 +128,16 @@ everyone's consent, and saves, lists, plays, and deletes files in the separate
 app-private `Music/GlitchVoiceRecordings` folder. It does not record calls or
 run as a background call-monitoring service; an active recording is stopped
 when the app goes to the background.
+
+**Secure Capture & Vault** requires a 6–12 digit PIN before opening its camera
+or encrypted media locker. Photos and videos captured from its visible preview
+are encrypted with AES-GCM using an Android Keystore key; PIN checks are
+salted and rate-limited. Camera, flash, lens, video quality, and optional
+microphone use can be managed in its settings. A pinned launcher shortcut
+opens the PIN-protected screen but does not capture automatically. Recording
+stops and the vault locks when the app backgrounds; this feature does not
+silently record in the background. Exported copies are outside the encrypted
+vault, and forgetting the PIN means the vault cannot be opened.
 
 Map tiles come from the public OpenStreetMap tile service and include visible
 attribution. Its tile service is best-effort, not an unlimited or SLA-backed API.

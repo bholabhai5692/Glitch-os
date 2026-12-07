@@ -29,4 +29,10 @@ sealed class NavRoute(val route: String) {
     object GpsCamera : NavRoute("gps_camera")
     object VoiceRecorder : NavRoute("voice_recorder")
     object Downloader : NavRoute("downloader")
+    object ImageStudio : NavRoute("image_studio")
+    object PdfStudio : NavRoute("pdf_studio")
+    object QrLinkTools : NavRoute("qr_link_tools")
+    object PrivacyDashboard : NavRoute("privacy_dashboard")
+    object Toolkit : NavRoute("toolkit")
+    object SecureCapture : NavRoute("secure_capture")
 }

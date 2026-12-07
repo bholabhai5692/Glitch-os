@@ -24,8 +24,8 @@ android {
     applicationId = "com.aistudio.glitchv3.trdxk"
     minSdk = 24
     targetSdk = 36
-    versionCode = 9
-    versionName = "1.8"
+    versionCode = 10
+    versionName = "1.9"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -69,12 +69,6 @@ android {
     compose = true
     buildConfig = true
   }
-  packaging {
-    jniLibs {
-      keepDebugSymbols += "**/libpython.zip.so"
-      useLegacyPackaging = true
-    }
-  }
   testOptions { unitTests { isIncludeAndroidResources = true } }
   dependenciesInfo {
     includeInApk = false
@@ -106,13 +100,14 @@ dependencies {
   implementation(libs.androidx.webkit)
   implementation(libs.androidx.work.runtime.ktx)
   implementation(libs.maplibre.android)
-  implementation(libs.youtubedl.android)
   implementation(libs.androidx.room.ktx)
   implementation(libs.androidx.room.runtime)
   implementation(libs.androidx.media3.exoplayer)
   implementation(libs.androidx.media3.ui)
   implementation(libs.androidx.media3.transformer)
   implementation(libs.androidx.media3.effect)
+  implementation(libs.zxing.core)
+  implementation(libs.mlkit.barcode.scanning)
   implementation(libs.coil.compose)
   implementation(libs.converter.moshi)
   implementation(libs.kotlinx.coroutines.android)

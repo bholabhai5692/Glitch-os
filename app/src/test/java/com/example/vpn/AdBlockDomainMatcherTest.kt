@@ -6,6 +6,17 @@ import org.junit.Test
 
 class AdBlockDomainMatcherTest {
     @Test
+    fun defaultRulesBlockCommonAdNetworksAndTheirSubdomains() {
+        val matcher = AdBlockDomainMatcher.default()
+
+        assertTrue(matcher.shouldBlock("pagead.amazon-adsystem.com"))
+        assertTrue(matcher.shouldBlock("ads.applovin.com"))
+        assertTrue(matcher.shouldBlock("securepubads.g.doubleclick.net"))
+        assertFalse(matcher.shouldBlock("amazon.com"))
+        assertFalse(matcher.shouldBlock("example-applovin.com"))
+    }
+
+    @Test
     fun blocksDomainsAndTheirSubdomainsWithoutMatchingLookalikes() {
         val matcher = AdBlockDomainMatcher.fromRules(listOf("||ads.example^"))
 

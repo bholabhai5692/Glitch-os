@@ -1,7 +1,6 @@
 package com.example.ui.screens
 
 import android.Manifest
-import android.app.AppOpsManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -31,9 +30,9 @@ import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -59,16 +58,22 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.location.LocationCoordinates
 import com.example.location.MockLocationController
+import com.example.location.MockRoute
+import com.example.location.RoadRouteClient
 import com.example.ui.theme.CyberCyan
 import com.example.ui.theme.DarkBackground
 import com.example.ui.theme.DarkSurface
-import com.example.ui.theme.NeonGreen
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import java.io.IOException
 import java.util.concurrent.TimeoutException
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -83,41 +88,24 @@ fun LocationScreen(onNavigateBack: () -> Unit) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
-    val mockLocationController = remember(context) { MockLocationController(context) }
-    var latitude by remember { mutableStateOf(INITIAL_LATITUDE) }
-    var longitude by remember { mutableStateOf(INITIAL_LONGITUDE) }
+    val mockLocationController = remember(context) { MockLocationController.getInstance(context) }
+    val roadRouteClient = remember { RoadRouteClient() }
+    var latitude by remember { mutableStateOf(mockLocationController.lastCoordinates?.latitude ?: INITIAL_LATITUDE) }
+    var longitude by remember { mutableStateOf(mockLocationController.lastCoordinates?.longitude ?: INITIAL_LONGITUDE) }
     var isRunning by remember { mutableStateOf(mockLocationController.isRunning) }
     var mockAppSelected by remember { mutableStateOf(mockLocationController.isSelectedAsMockApp()) }
     var developerOptionsEnabled by remember { mutableStateOf(isDeveloperOptionsEnabled(context)) }
     var isLocating by remember { mutableStateOf(false) }
+    var isDriving by remember { mutableStateOf(false) }
+    var selectedSpeedKmh by remember { mutableStateOf(20) }
+    var routePoints by remember { mutableStateOf<List<LocationCoordinates>>(emptyList()) }
+    var simulatedPosition by remember { mutableStateOf(mockLocationController.lastCoordinates) }
+    var routeProgress by remember { mutableStateOf(0f) }
+    var driveJob by remember { mutableStateOf<Job?>(null) }
+    val latestSimulatedPosition by rememberUpdatedState(simulatedPosition)
 
     fun showMessage(message: String) {
         Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-    }
-
-    fun applySelectedLocation() {
-        val coordinates = LocationCoordinates(latitude, longitude)
-        try {
-            if (mockLocationController.isRunning) {
-                mockLocationController.update(coordinates)
-            } else {
-                mockLocationController.start(coordinates)
-            }
-            isRunning = true
-            mockAppSelected = mockLocationController.isSelectedAsMockApp()
-            showMessage("Mock location set to ${coordinates.latitude}, ${coordinates.longitude}.")
-        } catch (exception: SecurityException) {
-            mockAppSelected = false
-            showMessage("Select Glitch OS as the mock location app in Developer options first.")
-            Log.e(TAG, "Android denied the mock location provider.", exception)
-        } catch (exception: IllegalArgumentException) {
-            mockAppSelected = mockLocationController.isSelectedAsMockApp()
-            showMessage("Android rejected the mock provider. Re-select Glitch OS in Developer options.")
-            Log.e(TAG, "Android rejected the mock location provider.", exception)
-        } catch (exception: IllegalStateException) {
-            showMessage(exception.message ?: "The mock location provider is not ready.")
-            Log.e(TAG, "Mock location provider is not ready.", exception)
-        }
     }
 
     suspend fun moveToCurrentLocation() {
@@ -137,6 +125,9 @@ fun LocationScreen(onNavigateBack: () -> Unit) {
             } else {
                 latitude = location.latitude
                 longitude = location.longitude
+                routePoints = emptyList()
+                simulatedPosition = null
+                routeProgress = 0f
             }
         } catch (exception: SecurityException) {
             showMessage("Allow precise location to find your current position.")
@@ -153,6 +144,136 @@ fun LocationScreen(onNavigateBack: () -> Unit) {
         }
     }
 
+    fun startDrive() {
+        if (driveJob?.isActive == true) return
+        driveJob = scope.launch {
+            val destination = LocationCoordinates(latitude, longitude)
+            isDriving = true
+            try {
+                val heldPosition = simulatedPosition
+                val origin = if (mockLocationController.isRunning && heldPosition != null) {
+                    heldPosition
+                } else {
+                    val location = withTimeoutOrNull(LOCATION_TIMEOUT_MS) {
+                        requestCurrentLocation(context)
+                    }
+                    if (location == null) {
+                        showMessage("Could not get your starting location. Check device Location and try again.")
+                        isDriving = false
+                        return@launch
+                    }
+                    location.toCoordinates()
+                }
+                val distanceToDestination = MockRoute.distanceMeters(origin, destination)
+                val route = if (distanceToDestination < 5.0) {
+                    listOf(origin, destination)
+                } else {
+                    withContext(Dispatchers.IO) {
+                        roadRouteClient.findDrivingRoute(origin, destination)
+                    }
+                }
+                routePoints = route
+                val routeStart = route.first()
+                val distanceMeters = MockRoute.lengthMeters(route)
+                simulatedPosition = routeStart
+                routeProgress = 0f
+                if (mockLocationController.isRunning) {
+                    mockLocationController.update(routeStart, selectedSpeedKmh / 3.6f)
+                } else {
+                    mockLocationController.start(routeStart, selectedSpeedKmh / 3.6f)
+                }
+                isRunning = true
+
+                var drivenMeters = 0.0
+                val speedMetersPerSecond = selectedSpeedKmh / 3.6
+                while (drivenMeters < distanceMeters) {
+                    delay(1_000)
+                    drivenMeters += speedMetersPerSecond
+                    val progress = if (distanceMeters == 0.0) 1.0 else {
+                        (drivenMeters / distanceMeters).coerceIn(0.0, 1.0)
+                    }
+                    val position = MockRoute.pointAlong(route, drivenMeters)
+                    mockLocationController.update(position, (selectedSpeedKmh / 3.6).toFloat())
+                    simulatedPosition = position
+                    routeProgress = progress.toFloat()
+                }
+                val routeEnd = route.last()
+                mockLocationController.update(routeEnd, (selectedSpeedKmh / 3.6).toFloat())
+                simulatedPosition = routeEnd
+                routeProgress = 1f
+                isDriving = false
+                showMessage("Arrived at the selected mock location.")
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: IOException) {
+                isDriving = false
+                showMessage(exception.message ?: "Could not find a drivable road route.")
+                Log.e(TAG, "Could not retrieve a road route.", exception)
+            } catch (exception: SecurityException) {
+                mockAppSelected = false
+                isDriving = false
+                showMessage("Select Glitch OS as the mock location app in Developer options first.")
+                Log.e(TAG, "Android denied the mock location provider.", exception)
+            } catch (exception: IllegalArgumentException) {
+                mockAppSelected = mockLocationController.isSelectedAsMockApp()
+                isDriving = false
+                showMessage("Android rejected the mock provider. Re-select Glitch OS in Developer options.")
+                Log.e(TAG, "Android rejected the mock location provider.", exception)
+            } catch (exception: IllegalStateException) {
+                isDriving = false
+                showMessage(exception.message ?: "The mock location provider is not ready.")
+                Log.e(TAG, "Mock location provider is not ready.", exception)
+            } catch (exception: Exception) {
+                isDriving = false
+                showMessage("Could not complete the mock route.")
+                Log.e(TAG, "Could not complete the mock route.", exception)
+            }
+        }
+    }
+
+    fun holdCurrentMockPosition() {
+        driveJob?.cancel()
+        driveJob = null
+        isDriving = false
+        simulatedPosition?.takeIf { mockLocationController.isRunning }?.let { position ->
+            try {
+                mockLocationController.update(position, 0f)
+            } catch (exception: SecurityException) {
+                showMessage("Android denied holding the current mock location.")
+                Log.e(TAG, "Could not hold the current mock location.", exception)
+            } catch (exception: IllegalArgumentException) {
+                showMessage("Android rejected the current mock location.")
+                Log.e(TAG, "Android rejected the current mock location.", exception)
+            } catch (exception: IllegalStateException) {
+                showMessage("Could not hold the current mock location.")
+                Log.e(TAG, "Could not hold the current mock location.", exception)
+            }
+        }
+    }
+
+    fun resetMockLocation() {
+        driveJob?.cancel()
+        driveJob = null
+        isDriving = false
+        try {
+            mockLocationController.stop()
+            isRunning = false
+            routePoints = emptyList()
+            simulatedPosition = null
+            routeProgress = 0f
+            showMessage("Mock location reset. Device location is active again.")
+        } catch (exception: SecurityException) {
+            showMessage("Android denied resetting the mock location.")
+            Log.e(TAG, "Could not reset the mock location provider.", exception)
+        } catch (exception: IllegalArgumentException) {
+            showMessage("Android could not remove the mock provider. Re-select Glitch OS in Developer options.")
+            Log.e(TAG, "Could not remove the mock provider during reset.", exception)
+        } catch (exception: IllegalStateException) {
+            showMessage(exception.message ?: "Could not reset the mock location.")
+            Log.e(TAG, "Could not reset the mock location provider.", exception)
+        }
+    }
+
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
@@ -160,7 +281,7 @@ fun LocationScreen(onNavigateBack: () -> Unit) {
             if (isLocating) {
                 scope.launch { moveToCurrentLocation() }
             } else {
-                applySelectedLocation()
+                startDrive()
             }
         } else {
             isLocating = false
@@ -179,15 +300,16 @@ fun LocationScreen(onNavigateBack: () -> Unit) {
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            if (mockLocationController.isRunning) {
+            driveJob?.cancel()
+            latestSimulatedPosition?.takeIf { mockLocationController.isRunning }?.let { position ->
                 try {
-                    mockLocationController.stop()
+                    mockLocationController.update(position, 0f)
                 } catch (exception: SecurityException) {
-                    Log.e(TAG, "Android denied cleanup of the mock location provider.", exception)
+                    Log.e(TAG, "Android denied holding the mock location while leaving the screen.", exception)
                 } catch (exception: IllegalArgumentException) {
-                    Log.e(TAG, "Android could not remove the mock location provider.", exception)
+                    Log.e(TAG, "Android rejected the mock location while leaving the screen.", exception)
                 } catch (exception: IllegalStateException) {
-                    Log.e(TAG, "Could not clean up the mock location provider.", exception)
+                    Log.e(TAG, "Could not hold the current mock location while leaving the screen.", exception)
                 }
             }
         }
@@ -197,9 +319,14 @@ fun LocationScreen(onNavigateBack: () -> Unit) {
         LocationPickerMap(
             latitude = latitude,
             longitude = longitude,
+            routePoints = routePoints,
+            simulatedPosition = simulatedPosition,
             onLocationSelected = { selectedLatitude, selectedLongitude ->
                 latitude = selectedLatitude
                 longitude = selectedLongitude
+                holdCurrentMockPosition()
+                routePoints = emptyList()
+                routeProgress = 0f
             }
         )
 
@@ -238,7 +365,7 @@ fun LocationScreen(onNavigateBack: () -> Unit) {
                         )
                     }
                 },
-                enabled = !isLocating
+                enabled = !isLocating && !isDriving
             ) {
                 Icon(
                     Icons.Default.MyLocation,
@@ -299,7 +426,7 @@ fun LocationScreen(onNavigateBack: () -> Unit) {
                         if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
                             PackageManager.PERMISSION_GRANTED
                         ) {
-                            applySelectedLocation()
+                            startDrive()
                         } else {
                             permissionLauncher.launch(
                                 arrayOf(
@@ -313,29 +440,83 @@ fun LocationScreen(onNavigateBack: () -> Unit) {
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
+                enabled = !isDriving,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = CyberCyan,
                     contentColor = DarkBackground
                 )
             ) {
                 Icon(Icons.Default.LocationOn, contentDescription = null)
-                Text(if (isRunning) "Update location" else "Set location", modifier = Modifier.padding(start = 8.dp))
+                Text(if (isDriving) "Driving..." else "Drive to location", modifier = Modifier.padding(start = 8.dp))
             }
 
-            if (isRunning) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.medium,
+                color = DarkSurface.copy(alpha = 0.94f)
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("Driving speed", color = TextPrimary, style = MaterialTheme.typography.labelLarge)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(20, 100, 250).forEach { speed ->
+                            OutlinedButton(
+                                onClick = { selectedSpeedKmh = speed },
+                                enabled = !isDriving,
+                                modifier = Modifier.weight(1f),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = if (selectedSpeedKmh == speed) {
+                                        CyberCyan.copy(alpha = 0.2f)
+                                    } else {
+                                        Color.Transparent
+                                    },
+                                    contentColor = if (selectedSpeedKmh == speed) CyberCyan else TextSecondary
+                                )
+                            ) {
+                                Text("$speed km/h")
+                            }
+                        }
+                    }
+                    if (isDriving || routePoints.isNotEmpty()) {
+                        if (routePoints.isNotEmpty()) {
+                            LinearProgressIndicator(
+                                progress = routeProgress,
+                                modifier = Modifier.fillMaxWidth(),
+                                color = CyberCyan,
+                                trackColor = TextSecondary.copy(alpha = 0.25f)
+                            )
+                        }
+                        Text(
+                            if (isDriving && routePoints.isEmpty()) {
+                                "Finding road route..."
+                            } else if (isDriving) {
+                                "Road route ${(routeProgress * 100).toInt()}% · $selectedSpeedKmh km/h"
+                            } else if (routeProgress >= 1f) {
+                                "Location held · $selectedSpeedKmh km/h"
+                            } else {
+                                "Road route ready · $selectedSpeedKmh km/h"
+                            },
+                            color = TextSecondary,
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
+                }
+            }
+
+            if (isDriving) {
                 OutlinedButton(
                     onClick = {
-                        try {
-                            mockLocationController.stop()
-                            isRunning = false
-                            showMessage("Mock location stopped.")
-                        } catch (exception: SecurityException) {
-                            showMessage("Android denied stopping the mock provider.")
-                            Log.e(TAG, "Could not stop the mock provider.", exception)
-                        } catch (exception: IllegalArgumentException) {
-                            showMessage("Android could not remove the mock provider. Re-select Glitch OS in Developer options.")
-                            Log.e(TAG, "Could not remove the mock provider.", exception)
-                        }
+                        val wasRunning = mockLocationController.isRunning
+                        holdCurrentMockPosition()
+                        showMessage(
+                            if (wasRunning) {
+                                "Drive stopped. Mock location is held here until reset."
+                            } else {
+                                "Road route canceled."
+                            }
+                        )
                     },
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.outlinedButtonColors(
@@ -344,14 +525,39 @@ fun LocationScreen(onNavigateBack: () -> Unit) {
                     )
                 ) {
                     Icon(Icons.Default.Stop, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text("Stop mock location", modifier = Modifier.padding(start = 8.dp))
+                    Text(
+                        if (isRunning) "Stop drive and hold location" else "Cancel route",
+                        modifier = Modifier.padding(start = 8.dp)
+                    )
+                }
+            }
+
+            if (isRunning) {
+                OutlinedButton(
+                    onClick = ::resetMockLocation,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = DarkSurface.copy(alpha = 0.94f),
+                        contentColor = TextPrimary
+                    )
+                ) {
+                    Icon(Icons.Default.Stop, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text("Reset mock location", modifier = Modifier.padding(start = 8.dp))
                 }
             }
         }
 
         Text(
-            "© OpenStreetMap contributors",
-            modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = if (isRunning) 190.dp else 140.dp),
+            "© OpenStreetMap contributors · Routing by OSRM",
+            modifier = Modifier.align(Alignment.BottomStart).padding(
+                start = 16.dp,
+                bottom = when {
+                    isRunning && !mockAppSelected -> 360.dp
+                    isRunning -> 300.dp
+                    !mockAppSelected -> 310.dp
+                    else -> 250.dp
+                }
+            ),
             color = Color.White,
             style = MaterialTheme.typography.labelSmall
         )
@@ -362,6 +568,8 @@ fun LocationScreen(onNavigateBack: () -> Unit) {
 private fun LocationPickerMap(
     latitude: Double,
     longitude: Double,
+    routePoints: List<LocationCoordinates>,
+    simulatedPosition: LocationCoordinates?,
     onLocationSelected: (Double, Double) -> Unit
 ) {
     val context = LocalContext.current
@@ -383,6 +591,8 @@ private fun LocationPickerMap(
     }
     var mapLibreMap by remember { mutableStateOf<org.maplibre.android.maps.MapLibreMap?>(null) }
     var marker by remember { mutableStateOf<org.maplibre.android.annotations.Marker?>(null) }
+    var positionMarker by remember { mutableStateOf<org.maplibre.android.annotations.Marker?>(null) }
+    var routeLine by remember { mutableStateOf<org.maplibre.android.annotations.Polyline?>(null) }
 
     DisposableEffect(mapView, lifecycleOwner) {
         var started = false
@@ -455,6 +665,43 @@ private fun LocationPickerMap(
                 .title("Mock location")
         )
     }
+
+    LaunchedEffect(mapLibreMap, routePoints) {
+        val map = mapLibreMap ?: return@LaunchedEffect
+        routeLine?.remove()
+        routeLine = null
+        if (routePoints.size < 2) return@LaunchedEffect
+        routeLine = map.addPolyline(
+            org.maplibre.android.annotations.PolylineOptions()
+                .addAll(
+                    routePoints.map { point ->
+                        org.maplibre.android.geometry.LatLng(point.latitude, point.longitude)
+                    }
+                )
+                .color(android.graphics.Color.CYAN)
+                .width(5f)
+        )
+    }
+
+    LaunchedEffect(mapLibreMap, simulatedPosition) {
+        val map = mapLibreMap ?: return@LaunchedEffect
+        val position = simulatedPosition
+        if (position == null) {
+            positionMarker?.remove()
+            positionMarker = null
+        } else {
+            val mapPosition = org.maplibre.android.geometry.LatLng(position.latitude, position.longitude)
+            if (positionMarker == null) {
+                positionMarker = map.addMarker(
+                    org.maplibre.android.annotations.MarkerOptions()
+                        .position(mapPosition)
+                        .title("Simulated position")
+                )
+            } else {
+                positionMarker?.position = mapPosition
+            }
+        }
+    }
 }
 
 private suspend fun requestCurrentLocation(context: Context): Location? =
@@ -508,6 +755,8 @@ private fun isDeveloperOptionsEnabled(context: Context): Boolean =
         Settings.Global.DEVELOPMENT_SETTINGS_ENABLED,
         0
     ) == 1
+
+private fun Location.toCoordinates() = LocationCoordinates(latitude, longitude)
 
 private val OSM_STYLE = """
     {
